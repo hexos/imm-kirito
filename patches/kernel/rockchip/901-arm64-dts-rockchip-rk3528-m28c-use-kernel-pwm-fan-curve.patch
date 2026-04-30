@@ -1,52 +1,178 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ImmortalWrt M28C Builder <builder@example.invalid>
-Date: Wed, 29 Apr 2026 00:00:00 +0800
-Subject: [PATCH] arm64: dts: rockchip: rk3528-m28c: use kernel PWM fan curve
+--- a/target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28.dtsi	2026-04-30 14:11:35.517789057 +0000
++++ b/target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28.dtsi	2026-04-30 14:11:37.468438025 +0000
+@@ -266,6 +266,10 @@
+ 	status = "okay";
+ };
+ 
++/*
++ * Enable the RK3528 temperature sensor ADC.
++ * Board-specific fan speed policy is defined in rk3528-mangopi-m28c.dts.
++ */
+ &tsadc {
+ 	status = "okay";
+ };
 
-The MangoPi M28C DTS already exposes the PWM fan as a thermal cooling
-device. Keep fan speed policy in the kernel thermal framework by using a
-project-owned default fan curve, so the image does not need a userspace
-Fan Control daemon for automatic PWM fan control.
-
-Signed-off-by: ImmortalWrt M28C Builder <builder@example.invalid>
----
- target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28c.dts | 10 +++++-----
- 1 file changed, 5 insertions(+), 5 deletions(-)
-
---- a/target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28c.dts
-+++ b/target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28c.dts
-@@ -28,5 +28,5 @@
- 	fan: pwm-fan {
- 		compatible = "pwm-fan";
--		cooling-levels = <0 100 150 200 255>;
-+		cooling-levels = <0 90 130 180 255>;
- 		#cooling-cells = <2>;
- 		pwms = <&pwm3 0 1000000 0>;
-@@ -49,5 +49,5 @@
- 		cpu_passive: trip-cpu-passive {
- 			temperature = <45000>;
--			hysteresis = <2000>;
+--- a/target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28c.dts	2026-04-30 14:11:35.551524265 +0000
++++ b/target/linux/rockchip/files/arch/arm64/boot/dts/rockchip/rk3528-mangopi-m28c.dts	2026-04-30 14:11:37.466305648 +0000
+@@ -44,12 +44,161 @@
+ 		reset-gpios = <&gpio4 RK_PA3 GPIO_ACTIVE_LOW>;
+ 		shutdown-gpios = <&gpio4 RK_PB1 GPIO_ACTIVE_HIGH>;
+ 	};
++
++	fan: pwm-fan {
++		compatible = "pwm-fan";
++
++		/*
++		 * MangoPi M28C uses PWM3 for fan control.
++		 * 50000 ns = 20 kHz PWM frequency.
++		 */
++		pwms = <&pwm3 0 50000 0>;
++
++		/*
++		 * Expose pwm-fan as a Linux thermal cooling device.
++		 * The thermal framework will control fan speed automatically.
++		 */
++		#cooling-cells = <2>;
++
++		/*
++		 * Kernel-controlled fan cooling levels.
++		 *
++		 * state 0 = 60   low speed, always running
++		 * state 1 = 80
++		 * state 2 = 100
++		 * state 3 = 120
++		 * state 4 = 150
++		 * state 5 = 180
++		 * state 6 = 200
++		 * state 7 = 220
++		 * state 8 = 240
++		 * state 9 = 255  full speed
++		 *
++		 * For M28C + 5G module, low-speed always-running is recommended.
++		 * To stop the fan at low temperature, change the first value from 60 to 0.
++		 */
++		cooling-min-state = <0>;
++		cooling-max-state = <9>;
++		cooling-levels = <60 80 100 120 150 180 200 220 240 255>;
++	};
+ };
+ 
+ &pwm3 {
+ 	status = "okay";
+ };
+ 
++/*
++ * Bind the PWM fan to the RK3528 SoC thermal zone.
++ *
++ * Temperature unit: millidegree Celsius.
++ * 45000 = 45°C, 50000 = 50°C, ... 85000 = 85°C.
++ * hysteresis = <5000> means 5°C hysteresis to avoid frequent speed switching.
++ */
++&soc_thermal {
++	trips {
++		fan_l1: fan-l1 {
++			temperature = <45000>;
 +			hysteresis = <5000>;
- 			type = "active";
- 		};
-@@ -55,5 +55,5 @@
- 		cpu_active: trip-cpu-active {
- 			temperature = <55000>;
--			hysteresis = <2000>;
++			type = "active";
++		};
++
++		fan_l2: fan-l2 {
++			temperature = <50000>;
 +			hysteresis = <5000>;
- 			type = "active";
- 		};
-@@ -61,5 +61,5 @@
- 		cpu_warm: trip-cpu-warm {
- 			temperature = <65000>;
--			hysteresis = <2000>;
++			type = "active";
++		};
++
++		fan_l3: fan-l3 {
++			temperature = <55000>;
 +			hysteresis = <5000>;
- 			type = "active";
- 		};
-@@ -67,5 +67,5 @@
- 		cpu_hot: trip-cpu-hot {
- 			temperature = <75000>;
--			hysteresis = <2000>;
++			type = "active";
++		};
++
++		fan_l4: fan-l4 {
++			temperature = <60000>;
 +			hysteresis = <5000>;
- 			type = "active";
- 		};
++			type = "active";
++		};
++
++		fan_l5: fan-l5 {
++			temperature = <65000>;
++			hysteresis = <5000>;
++			type = "active";
++		};
++
++		fan_l6: fan-l6 {
++			temperature = <70000>;
++			hysteresis = <5000>;
++			type = "active";
++		};
++
++		fan_l7: fan-l7 {
++			temperature = <75000>;
++			hysteresis = <5000>;
++			type = "active";
++		};
++
++		fan_l8: fan-l8 {
++			temperature = <80000>;
++			hysteresis = <5000>;
++			type = "active";
++		};
++
++		fan_l9: fan-l9 {
++			temperature = <85000>;
++			hysteresis = <5000>;
++			type = "active";
++		};
++	};
++
++	cooling-maps {
++		fan_map_l1 {
++			trip = <&fan_l1>;
++			cooling-device = <&fan 1 1>;
++		};
++
++		fan_map_l2 {
++			trip = <&fan_l2>;
++			cooling-device = <&fan 2 2>;
++		};
++
++		fan_map_l3 {
++			trip = <&fan_l3>;
++			cooling-device = <&fan 3 3>;
++		};
++
++		fan_map_l4 {
++			trip = <&fan_l4>;
++			cooling-device = <&fan 4 4>;
++		};
++
++		fan_map_l5 {
++			trip = <&fan_l5>;
++			cooling-device = <&fan 5 5>;
++		};
++
++		fan_map_l6 {
++			trip = <&fan_l6>;
++			cooling-device = <&fan 6 6>;
++		};
++
++		fan_map_l7 {
++			trip = <&fan_l7>;
++			cooling-device = <&fan 7 7>;
++		};
++
++		fan_map_l8 {
++			trip = <&fan_l8>;
++			cooling-device = <&fan 8 8>;
++		};
++
++		fan_map_l9 {
++			trip = <&fan_l9>;
++			cooling-device = <&fan 9 9>;
++		};
++	};
++};
++
+ &sdhci {
+ 	status = "disabled";
+ };
