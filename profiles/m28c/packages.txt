@@ -120,3 +120,8 @@ luci-i18n-mosdns-zh-cn
 v2ray-geoip
 v2ray-geosite
 v2dat
+
+# istore
+istore
+luci-app-store
+luci-i18n-store-zh-cn
