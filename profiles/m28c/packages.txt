@@ -125,3 +125,8 @@ v2dat
 istore
 luci-app-store
 luci-i18n-store-zh-cn
+
+# vlmcsd
+-vlmcsd
+-luci-app-vlmcsd
+-luci-i18n-app-vlmcsd
