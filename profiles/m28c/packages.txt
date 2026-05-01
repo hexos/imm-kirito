@@ -130,3 +130,6 @@ luci-i18n-store-zh-cn
 -vlmcsd
 -luci-app-vlmcsd
 -luci-i18n-app-vlmcsd
+
+# libustream-mbedtls20201210
+-libustream-mbedtls20201210
